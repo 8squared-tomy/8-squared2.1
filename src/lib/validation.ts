@@ -118,7 +118,7 @@ export const telegramRegistrationSchema = z.object({
     .transform(normalizeTelegramUsername)
     .refine((value) => TELEGRAM_USERNAME_PATTERN.test(value), 'errTelegramUsername'),
   university: z.string().trim().min(2, 'errUniversity').max(120, 'errUniversity'),
-  chessComElo: z.number().int().min(100, 'errElo').max(3500, 'errElo').nullable(),
+  chessComElo: z.number().int().min(100, 'errElo').max(3500, 'errElo'),
   needsAccommodation: z.boolean(),
   residence: z.string(),
   bacRegistrationNumber: z.string(),
@@ -139,7 +139,8 @@ export function validateEventRegistration(input: EventRegistrationInput): FieldE
     const field = issue.path[0] as keyof EventRegistrationInput;
     if (!errors[field]) errors[field] = issue.message as TranslationKey;
   }
-  if (eloRaw && parseChessComElo(eloRaw) === null) errors.chessComElo = 'errElo';
+  if (!eloRaw) errors.chessComElo = 'errRequired';
+  else if (parseChessComElo(eloRaw) === null) errors.chessComElo = 'errElo';
   return errors;
 }
 

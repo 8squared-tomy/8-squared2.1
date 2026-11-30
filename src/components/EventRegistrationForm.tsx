@@ -146,7 +146,7 @@ export function EventRegistrationForm({
             required
           />
         </FormField>
-        <FormField label={t('fieldChessComElo')} htmlFor={id('elo')} error={errors.chessComElo && t(errors.chessComElo)}>
+        <FormField label={t('fieldChessComElo')} htmlFor={id('elo')} required error={errors.chessComElo && t(errors.chessComElo)}>
           <input
             id={id('elo')}
             inputMode="numeric"
@@ -155,6 +155,7 @@ export function EventRegistrationForm({
             value={form.chessComElo}
             onChange={(e) => update({ chessComElo: e.target.value })}
             placeholder="1500"
+            required
           />
         </FormField>
       </div>
