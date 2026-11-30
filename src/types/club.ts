@@ -68,7 +68,9 @@ export type EventRegistration = {
   id: string;
   event_id: string;
   full_name: string;
-  email: string;
+  email: string | null;
+  telegram_username: string | null;
+  chess_com_elo: number | null;
   university: string;
   phone: string | null;
   needs_accommodation: boolean;
