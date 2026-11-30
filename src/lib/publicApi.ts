@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { isMissingSchema, warnMissingSchemaOnce } from '@/lib/schemaGuard';
-import { registrationSchema } from '@/lib/validation';
+import { normalizeTelegramUsername, telegramRegistrationSchema } from '@/lib/validation';
 import { normalizeEmail } from '@/lib/validation';
 import type { TranslationKey } from '@/i18n/translations';
 import type { ClubEvent, ChessLevel, ExternalLink, RegistrationStatus, Sponsor, SiteContentEntry, TrainingTime, YearsPlaying } from '@/types/club';
@@ -171,24 +171,26 @@ export async function submitMembershipRequest(payload: MembershipPayload): Promi
 export type RegistrationPayload = {
   eventId: string;
   fullName: string;
-  email: string;
+  telegramPhone: string;
+  telegramUsername: string;
   university: string;
-  phone: string;
+  chessComElo: number | null;
   needsAccommodation: boolean;
   residence: string;
   bacRegistrationNumber: string;
 };
 
 export async function registerForEvent(payload: RegistrationPayload): Promise<ActionResult<RegistrationStatus>> {
-  const parsed = registrationSchema.safeParse(payload);
+  const parsed = telegramRegistrationSchema.safeParse(payload);
   if (!parsed.success) return { ok: false, errorKey: 'invalidRequired' };
   const input = parsed.data;
-  const { data, error } = await supabase.rpc('register_for_event', {
+  const { data, error } = await supabase.rpc('register_for_event_telegram', {
     p_event_id: payload.eventId,
     p_full_name: input.fullName,
-    p_email: normalizeEmail(input.email),
+    p_telegram_phone: input.telegramPhone,
+    p_telegram_username: normalizeTelegramUsername(input.telegramUsername),
     p_university: input.university,
-    p_phone: input.needsAccommodation ? input.phone.trim() : '',
+    p_chess_com_elo: input.chessComElo,
     p_needs_accommodation: input.needsAccommodation,
     p_residence: input.needsAccommodation ? input.residence.trim() : '',
     p_bac_registration_number: input.needsAccommodation ? input.bacRegistrationNumber.trim() : '',

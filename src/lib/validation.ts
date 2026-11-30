@@ -85,36 +85,61 @@ export function validateRegistration(input: RegistrationInput): FieldErrors<keyo
   return errors;
 }
 
+export const TELEGRAM_USERNAME_PATTERN = /^[a-z0-9_]{4,32}$/;
+
+/** Telegram usernames are stored without the leading @ and in lowercase. */
+export function normalizeTelegramUsername(value: string): string {
+  return value.trim().replace(/^@+/, '').toLowerCase();
+}
+
+/** Empty or malformed input becomes null; the form validates the raw text. */
+export function parseChessComElo(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed || !/^\d{1,4}$/.test(trimmed)) return null;
+  return Number(trimmed);
+}
+
 export type EventRegistrationInput = {
-  firstName: string;
-  lastName: string;
-  email: string;
+  fullName: string;
+  telegramPhone: string;
+  telegramUsername: string;
   university: string;
+  chessComElo: string;
   needsAccommodation: boolean;
   residence: string;
   bacRegistrationNumber: string;
-  phone: string;
 };
+
+export const telegramRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2, 'errName').max(100, 'errName'),
+  telegramPhone: z.string().trim().regex(PHONE_PATTERN, 'errTelegramPhone'),
+  telegramUsername: z
+    .string()
+    .transform(normalizeTelegramUsername)
+    .refine((value) => TELEGRAM_USERNAME_PATTERN.test(value), 'errTelegramUsername'),
+  university: z.string().trim().min(2, 'errUniversity').max(120, 'errUniversity'),
+  chessComElo: z.number().int().min(100, 'errElo').max(3500, 'errElo').nullable(),
+  needsAccommodation: z.boolean(),
+  residence: z.string(),
+  bacRegistrationNumber: z.string(),
+}).superRefine((input, ctx) => {
+  if (!input.needsAccommodation) return;
+  if (!lengthBetween(input.residence.trim(), 2, 120)) ctx.addIssue({ code: 'custom', path: ['residence'], message: 'errResidence' });
+  if (!/^\d{1,30}$/.test(input.bacRegistrationNumber.trim())) ctx.addIssue({ code: 'custom', path: ['bacRegistrationNumber'], message: 'errBacNumber' });
+});
 
 export function validateEventRegistration(input: EventRegistrationInput): FieldErrors<keyof EventRegistrationInput> {
   const errors: FieldErrors<keyof EventRegistrationInput> = {};
-  const first = input.firstName.trim();
-  const last = input.lastName.trim();
-  if (!lengthBetween(first, 2, 40)) errors.firstName = 'errName';
-  if (!lengthBetween(last, 2, 40)) errors.lastName = 'errName';
-
-  const shared = validateRegistration({
-    fullName: `${first} ${last}`,
-    email: input.email,
-    university: input.university,
-    phone: input.phone,
-    needsAccommodation: input.needsAccommodation,
-    residence: input.residence,
-    bacRegistrationNumber: input.bacRegistrationNumber,
+  const eloRaw = input.chessComElo.trim();
+  const result = telegramRegistrationSchema.safeParse({
+    ...input,
+    chessComElo: parseChessComElo(eloRaw),
   });
-  for (const [key, value] of Object.entries(shared) as [keyof RegistrationInput, TranslationKey][]) {
-    if (key !== 'fullName' && value) errors[key] = value;
+  if (!result.success) for (const issue of result.error.issues) {
+    const field = issue.path[0] as keyof EventRegistrationInput;
+    if (!errors[field]) errors[field] = issue.message as TranslationKey;
   }
+  if (eloRaw && parseChessComElo(eloRaw) === null) errors.chessComElo = 'errElo';
   return errors;
 }
 
