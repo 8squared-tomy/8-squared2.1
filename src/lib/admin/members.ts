@@ -65,7 +65,11 @@ export async function listRegistrations({ eventId, page, search, status }: Regis
     .range(from, from + PAGE_SIZE - 1);
   if (status !== 'all') query = query.eq('status', status);
   const term = sanitizeSearch(search);
-  if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+  if (term) {
+    query = query.or(
+      `full_name.ilike.%${term}%,telegram_username.ilike.%${term}%,phone.ilike.%${term}%,university.ilike.%${term}%`,
+    );
+  }
   const { data, error, count } = await query;
   if (error) throw error;
   return { rows: data ?? [], total: count ?? 0 };
