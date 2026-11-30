@@ -75,12 +75,13 @@ export function RegistrationsPanel({ event, onBack, readOnly=false }: { event: C
 
   const exportColumns = () => [
     { header: t('colName'), value: (row: EventRegistration) => row.full_name },
-    { header: t('colEmail'), value: (row: EventRegistration) => row.email },
+    { header: t('fieldTelegramUsername'), value: (row: EventRegistration) => (row.telegram_username ? `@${row.telegram_username}` : '—') },
+    { header: t('colPhone'), value: (row: EventRegistration) => row.phone ?? '—' },
+    { header: t('colElo'), value: (row: EventRegistration) => row.chess_com_elo ?? '—' },
     { header: t('colUniversity'), value: (row: EventRegistration) => row.university },
     { header: t('colAccommodation'), value: (row: EventRegistration) => (row.needs_accommodation ? t('answerYes') : t('answerNo')) },
     { header: t('fieldResidence'), value: (row: EventRegistration) => (row.needs_accommodation ? row.residence : '—') },
     { header: t('fieldBacNumber'), value: (row: EventRegistration) => (row.needs_accommodation ? row.bac_registration_number : '—') },
-    { header: t('colPhone'), value: (row: EventRegistration) => (row.needs_accommodation ? row.phone : '—') },
     { header: t('colStatus'), value: (row: EventRegistration) => t(REGISTRATION_STATUS_KEYS[row.status]) },
     { header: t('colDate'), value: (row: EventRegistration) => row.created_at },
   ];
@@ -216,7 +217,8 @@ export function RegistrationsPanel({ event, onBack, readOnly=false }: { event: C
                 <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colAccommodation')}</th>
                 <th scope="col" className="px-4 py-3 text-start font-semibold">{t('fieldResidence')}</th>
                 <th scope="col" className="px-4 py-3 text-start font-semibold">{t('fieldBacNumber')}</th>
-                <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colPhone')}</th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colTelegram')}</th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colElo')}</th>
                 <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colStatus')}</th>
                 <th scope="col" className="px-4 py-3 text-start font-semibold">{t('colDate')}</th>
                 <th scope="col" className="px-4 py-3 text-end font-semibold">{t('adminActions')}</th>
@@ -227,13 +229,17 @@ export function RegistrationsPanel({ event, onBack, readOnly=false }: { event: C
                 <tr key={row.id} className="hover:bg-surface-2">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-ink">{row.full_name}</div>
-                    <div dir="ltr" className="text-muted">{row.email}</div>
+                    {row.email && <div dir="ltr" className="text-muted">{row.email}</div>}
                   </td>
                   <td className="px-4 py-3">{row.university}</td>
                   <td className="px-4 py-3">{row.needs_accommodation ? t('answerYes') : t('answerNo')}</td>
                   <td className="px-4 py-3">{row.needs_accommodation ? row.residence : '—'}</td>
                   <td dir="ltr" className="px-4 py-3 text-start">{row.needs_accommodation ? row.bac_registration_number : '—'}</td>
-                  <td dir="ltr" className="px-4 py-3 text-start">{row.needs_accommodation ? row.phone : '—'}</td>
+                  <td className="px-4 py-3">
+                    <div dir="ltr" className="text-start text-ink">{row.telegram_username ? `@${row.telegram_username}` : '—'}</div>
+                    <div dir="ltr" className="text-start text-muted">{row.phone ?? '—'}</div>
+                  </td>
+                  <td dir="ltr" className="px-4 py-3 text-start">{row.chess_com_elo ?? '—'}</td>
                   <td className="px-4 py-3">
                     <label className="sr-only" htmlFor={`reg-status-${row.id}`}>
                       {t('colStatus')}
