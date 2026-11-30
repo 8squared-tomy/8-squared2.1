@@ -7,6 +7,10 @@ import type { HomeData } from '@/lib/home-data';
 import { Notice } from '@/components/FormField';
 import { MemberCarousel } from '@/components/MemberCarousel';
 
+// The club's public figure is "+30": never show a bare 0 (or anything below 30)
+// while still growing honestly once real registrations pass that mark.
+const MIN_ACTIVE_MEMBERS = 30;
+
 export function HomePage({ loaded }: { loaded: HomeData }) {
   const { t, pick } = useLanguage();
   const { content, events, links, members } = loaded;
@@ -29,7 +33,7 @@ export function HomePage({ loaded }: { loaded: HomeData }) {
   const upcoming = (events.data?.events ?? [])
     .filter((event) => new Date(event.ends_at ?? event.starts_at).getTime() >= Date.now())
     .slice(0, 3);
-  const memberCount = members.data?.length ?? 0;
+  const memberCount = Math.max(MIN_ACTIVE_MEMBERS, members.data?.length ?? 0);
   const upcomingCount = (events.data?.events ?? []).filter(
     (event) => new Date(event.ends_at ?? event.starts_at).getTime() >= Date.now(),
   ).length;
@@ -85,7 +89,9 @@ export function HomePage({ loaded }: { loaded: HomeData }) {
                 <dt className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted">
                   {t('statMembers')}
                 </dt>
-                <dd className="mt-1 text-3xl font-bold text-gold">{memberCount}</dd>
+                <dd className="mt-1 text-3xl font-bold text-gold">
+                  <span dir="ltr">+{memberCount}</span>
+                </dd>
               </div>
               <div>
                 <dt className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted">
