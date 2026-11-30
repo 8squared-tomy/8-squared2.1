@@ -5,17 +5,22 @@ import type { TranslationKey } from '@/i18n/translations';
 import type { EventState } from '@/lib/events';
 import type { RegistrationStatus } from '@/types/club';
 import { registerForEvent } from '@/lib/publicApi';
-import { normalizeEmail, validateEventRegistration, type EventRegistrationInput, type FieldErrors } from '@/lib/validation';
+import {
+  parseChessComElo,
+  validateEventRegistration,
+  type EventRegistrationInput,
+  type FieldErrors,
+} from '@/lib/validation';
 
 const EMPTY: EventRegistrationInput = {
-  firstName: '',
-  lastName: '',
-  email: '',
+  fullName: '',
+  telegramPhone: '',
+  telegramUsername: '',
   university: '',
+  chessComElo: '',
   needsAccommodation: false,
   residence: '',
   bacRegistrationNumber: '',
-  phone: '',
 };
 
 export function EventRegistrationForm({
@@ -54,10 +59,11 @@ export function EventRegistrationForm({
     try {
       const response = await registerForEvent({
         eventId,
-        fullName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
-        email: normalizeEmail(form.email),
+        fullName: form.fullName.trim(),
+        telegramPhone: form.telegramPhone.trim(),
+        telegramUsername: form.telegramUsername.trim(),
         university: form.university.trim(),
-        phone: form.phone.trim(),
+        chessComElo: parseChessComElo(form.chessComElo),
         needsAccommodation: form.needsAccommodation,
         residence: form.residence.trim(),
         bacRegistrationNumber: form.bacRegistrationNumber.trim(),
@@ -81,51 +87,77 @@ export function EventRegistrationForm({
       {result && <Notice tone="success">{t(result === 'confirmed' ? 'eventRegisterSuccess' : 'eventWaitlistSuccess')}</Notice>}
       {serverError && <Notice tone="error">{t(serverError)}</Notice>}
 
+      <FormField label={t('fieldFullName')} htmlFor={id('name')} required error={errors.fullName && t(errors.fullName)}>
+        <input
+          id={id('name')}
+          className="input"
+          value={form.fullName}
+          onChange={(e) => update({ fullName: e.target.value })}
+          autoComplete="name"
+          required
+        />
+      </FormField>
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('fieldFirstName')} htmlFor={id('first')} required error={errors.firstName && t(errors.firstName)}>
+        <FormField
+          label={t('fieldTelegramPhone')}
+          htmlFor={id('phone')}
+          required
+          error={errors.telegramPhone && t(errors.telegramPhone)}
+        >
           <input
-            id={id('first')}
+            id={id('phone')}
+            type="tel"
+            dir="ltr"
             className="input"
-            value={form.firstName}
-            onChange={(e) => update({ firstName: e.target.value })}
-            autoComplete="given-name"
+            value={form.telegramPhone}
+            onChange={(e) => update({ telegramPhone: e.target.value })}
+            autoComplete="tel"
+            placeholder="+213 5XX XX XX XX"
             required
           />
         </FormField>
-        <FormField label={t('fieldLastName')} htmlFor={id('last')} required error={errors.lastName && t(errors.lastName)}>
+        <FormField
+          label={t('fieldTelegramUsername')}
+          htmlFor={id('telegram')}
+          required
+          error={errors.telegramUsername && t(errors.telegramUsername)}
+        >
           <input
-            id={id('last')}
+            id={id('telegram')}
+            dir="ltr"
             className="input"
-            value={form.lastName}
-            onChange={(e) => update({ lastName: e.target.value })}
-            autoComplete="family-name"
+            value={form.telegramUsername}
+            onChange={(e) => update({ telegramUsername: e.target.value })}
+            autoComplete="off"
+            placeholder="@username"
             required
           />
         </FormField>
       </div>
 
-      <FormField label={t('fieldEmail')} htmlFor={id('email')} required error={errors.email && t(errors.email)}>
-        <input
-          id={id('email')}
-          type="email"
-          dir="ltr"
-          className="input"
-          value={form.email}
-          onChange={(e) => update({ email: e.target.value })}
-          autoComplete="email"
-          required
-        />
-      </FormField>
-
-      <FormField label={t('fieldUniversity')} htmlFor={id('university')} required error={errors.university && t(errors.university)}>
-        <input
-          id={id('university')}
-          className="input"
-          value={form.university}
-          onChange={(e) => update({ university: e.target.value })}
-          required
-        />
-      </FormField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label={t('fieldUniversity')} htmlFor={id('university')} required error={errors.university && t(errors.university)}>
+          <input
+            id={id('university')}
+            className="input"
+            value={form.university}
+            onChange={(e) => update({ university: e.target.value })}
+            required
+          />
+        </FormField>
+        <FormField label={t('fieldChessComElo')} htmlFor={id('elo')} error={errors.chessComElo && t(errors.chessComElo)}>
+          <input
+            id={id('elo')}
+            inputMode="numeric"
+            dir="ltr"
+            className="input"
+            value={form.chessComElo}
+            onChange={(e) => update({ chessComElo: e.target.value })}
+            placeholder="1500"
+          />
+        </FormField>
+      </div>
 
       <fieldset className="space-y-2">
         <legend className="field-label">{t('colAccommodation')}</legend>
@@ -172,23 +204,6 @@ export function EventRegistrationForm({
               className="input"
               value={form.bacRegistrationNumber}
               onChange={(e) => update({ bacRegistrationNumber: e.target.value })}
-              required
-            />
-          </FormField>
-          <FormField
-            label={t('fieldPhone')}
-            htmlFor={id('phone')}
-            required
-            error={errors.phone && t(errors.phone)}
-          >
-            <input
-              id={id('phone')}
-              type="tel"
-              dir="ltr"
-              className="input"
-              value={form.phone}
-              onChange={(e) => update({ phone: e.target.value })}
-              autoComplete="tel"
               required
             />
           </FormField>
