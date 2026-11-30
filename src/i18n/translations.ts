@@ -501,7 +501,7 @@ export const ar: Record<TranslationKey, string> = {
   colElo: 'ELO (chess.com)',
   errTelegramPhone: 'أدخل رقم هاتف صحيحاً مرتبطاً بتيليغرام.',
   errTelegramUsername: 'أدخل اسم المستخدم في تيليغرام (4–32 حرفاً أو رقماً أو _).',
-  errElo: 'أدخل تصنيف ELO بين 100 و3500.'
+  errElo: 'أدخل تصنيف ELO بين 100 و3500.',
   errEventUnavailable: 'التسجيل في هذه الفعالية غير متاح.',
 
   eventsTitle: 'الفعاليات',
