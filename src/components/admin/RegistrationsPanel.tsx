@@ -75,6 +75,7 @@ export function RegistrationsPanel({ event, onBack, readOnly=false }: { event: C
 
   const exportColumns = () => [
     { header: t('colName'), value: (row: EventRegistration) => row.full_name },
+    { header: t('colEmail'), value: (row: EventRegistration) => row.email ?? '—' },
     { header: t('fieldTelegramUsername'), value: (row: EventRegistration) => (row.telegram_username ? `@${row.telegram_username}` : '—') },
     { header: t('colPhone'), value: (row: EventRegistration) => row.phone ?? '—' },
     { header: t('colElo'), value: (row: EventRegistration) => row.chess_com_elo ?? '—' },
