@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { isMissingSchema, warnMissingSchemaOnce } from '@/lib/schemaGuard';
 import { normalizeTelegramUsername, telegramRegistrationSchema } from '@/lib/validation';
 import { normalizeEmail } from '@/lib/validation';
+import { registerForEventOnServer } from '@/lib/registrations.functions';
 import type { TranslationKey } from '@/i18n/translations';
 import type { ClubEvent, ChessLevel, ExternalLink, RegistrationStatus, Sponsor, SiteContentEntry, TrainingTime, YearsPlaying } from '@/types/club';
 
@@ -184,18 +185,25 @@ export async function registerForEvent(payload: RegistrationPayload): Promise<Ac
   const parsed = telegramRegistrationSchema.safeParse(payload);
   if (!parsed.success) return { ok: false, errorKey: 'invalidRequired' };
   const input = parsed.data;
-  const { data, error } = await supabase.rpc('register_for_event_telegram', {
-    p_event_id: payload.eventId,
-    p_full_name: input.fullName,
-    p_telegram_phone: input.telegramPhone,
-    p_telegram_username: normalizeTelegramUsername(input.telegramUsername),
-    p_university: input.university,
-    p_chess_com_elo: input.chessComElo,
-    p_needs_accommodation: input.needsAccommodation,
-    p_residence: input.needsAccommodation ? input.residence.trim() : '',
-    p_bac_registration_number: input.needsAccommodation ? input.bacRegistrationNumber.trim() : '',
+
+  // The database function this used to call is broken (it references a missing
+  // check_rate_limit helper), so registration runs in a server function that
+  // keeps the same validation, duplicate and capacity rules.
+  const outcome = await registerForEventOnServer({
+    data: {
+      eventId: payload.eventId,
+      fullName: input.fullName,
+      telegramPhone: input.telegramPhone,
+      telegramUsername: normalizeTelegramUsername(input.telegramUsername),
+      university: input.university,
+      chessComElo: input.chessComElo,
+      needsAccommodation: input.needsAccommodation,
+      residence: input.needsAccommodation ? input.residence.trim() : '',
+      bacRegistrationNumber: input.needsAccommodation ? input.bacRegistrationNumber.trim() : '',
+    },
   });
-  if (error) return { ok: false, errorKey: errorKeyFrom(error) };
-  if (data !== 'confirmed' && data !== 'waitlisted') return { ok: false, errorKey: 'errGeneric' };
-  return { ok: true, data };
+
+  return outcome.ok
+    ? { ok: true, data: outcome.status }
+    : { ok: false, errorKey: outcome.errorKey };
 }
