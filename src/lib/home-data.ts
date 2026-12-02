@@ -1,13 +1,14 @@
 import { fetchMembers, type ClubMember } from '@/lib/club-ui';
-import { fetchActiveLinks, fetchEventSeatCounts, fetchPublishedEvents, fetchSiteContent } from '@/lib/publicApi';
-import type { ClubEvent, ExternalLink, SiteContentEntry } from '@/types/club';
+import { loadEventsData, type EventsData, type Loaded } from '@/lib/events-data';
+import { fetchActiveLinks, fetchSiteContent } from '@/lib/publicApi';
+import type { ExternalLink, SiteContentEntry } from '@/types/club';
 
-export type Loaded<T> = { data: T | null; error: boolean };
+export type { Loaded };
 
 export type HomeData = {
   content: Loaded<SiteContentEntry[]>;
   links: Loaded<ExternalLink[]>;
-  events: Loaded<{ events: ClubEvent[]; counts: Record<string, number> }>;
+  events: Loaded<EventsData>;
   members: Loaded<ClubMember[]>;
 };
 
@@ -24,12 +25,7 @@ export async function loadHomeData(): Promise<HomeData> {
   const [content, links, events, members] = await Promise.all([
     settle<SiteContentEntry[]>(fetchSiteContent()),
     settle<ExternalLink[]>(fetchActiveLinks()),
-    settle<{ events: ClubEvent[]; counts: Record<string, number> }>(
-      Promise.all([fetchPublishedEvents(), fetchEventSeatCounts()]).then(([list, counts]) => ({
-        events: list,
-        counts,
-      })),
-    ),
+    loadEventsData(),
     settle<ClubMember[]>(fetchMembers()),
   ]);
   return { content, links, events, members };

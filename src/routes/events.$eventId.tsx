@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EventDetailPage } from "@/pages/EventDetailPage";
+import { loadEventDetail } from "@/lib/events-data";
 
 export const Route = createFileRoute("/events/$eventId")({
+  // Runs on the server for the first visit, so the event is already in the HTML.
+  loader: ({ params }) => loadEventDetail(params.eventId),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -17,5 +20,6 @@ export const Route = createFileRoute("/events/$eventId")({
 
 function EventRoute() {
   const { eventId } = Route.useParams();
-  return <EventDetailPage eventId={eventId} />;
+  const loaded = Route.useLoaderData();
+  return <EventDetailPage eventId={eventId} loaded={loaded} />;
 }
