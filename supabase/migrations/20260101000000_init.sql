@@ -126,7 +126,12 @@ create table if not exists public.event_registrations (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events (id) on delete cascade,
   full_name text not null check (length(btrim(full_name)) between 2 and 100),
-  email text not null check (length(email) between 5 and 254 and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  email text check (
+    email is null
+    or (length(email) between 5 and 254 and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$')
+  ),
+  telegram_username text,
+  chess_com_elo integer check (chess_com_elo is null or chess_com_elo between 100 and 4000),
   university text not null check (length(btrim(university)) between 2 and 120),
   phone text,
   needs_accommodation boolean not null default false,
@@ -144,6 +149,11 @@ create index if not exists event_registrations_event_status_idx
 create unique index if not exists event_registrations_event_email_idx
   on public.event_registrations (event_id, lower(email))
   where status <> 'cancelled';
+
+-- One live registration per event and Telegram account.
+create unique index if not exists event_registrations_event_telegram_idx
+  on public.event_registrations (event_id, lower(telegram_username))
+  where status <> 'cancelled' and telegram_username is not null;
 
 create table if not exists public.membership_requests (
   id uuid primary key default gen_random_uuid(),
@@ -266,107 +276,6 @@ as $$
   group by r.event_id;
 $$;
 
--- Extended registration (accommodation aware). Returns 'confirmed' or 'waitlisted'.
-create or replace function public.register_for_event(
-  p_event_id uuid,
-  p_full_name text,
-  p_email text,
-  p_university text,
-  p_phone text,
-  p_needs_accommodation boolean,
-  p_residence text,
-  p_bac_registration_number text
-)
-returns text
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_event public.events;
-  v_needs_accommodation boolean := coalesce(p_needs_accommodation, false);
-  v_email text := lower(btrim(coalesce(p_email, '')));
-  v_confirmed integer;
-  v_status text;
-begin
-  perform public.check_rate_limit('register:' || v_email, 5, '10 minutes');
-
-  select * into v_event from public.events e where e.id = p_event_id;
-  if v_event.id is null or v_event.status <> 'published' or not v_event.registration_open then
-    raise exception 'EVENT_UNAVAILABLE' using errcode = 'P0001';
-  end if;
-
-  if exists (
-    select 1 from public.event_registrations r
-    where r.event_id = p_event_id
-      and lower(r.email) = v_email
-      and r.status <> 'cancelled'
-  ) then
-    raise exception 'ALREADY_REGISTERED' using errcode = 'P0001';
-  end if;
-
-  if v_needs_accommodation then
-    if length(btrim(coalesce(p_residence, ''))) not between 2 and 120 then
-      raise exception 'INVALID_RESIDENCE' using errcode = 'P0001';
-    end if;
-    if btrim(coalesce(p_bac_registration_number, '')) !~ '^[0-9]{1,30}$' then
-      raise exception 'INVALID_BAC_NUMBER' using errcode = 'P0001';
-    end if;
-    if btrim(coalesce(p_phone, '')) !~ '^\+?[0-9 ()-]{6,25}$' then
-      raise exception 'INVALID_ACCOMMODATION_PHONE' using errcode = 'P0001';
-    end if;
-  end if;
-
-  -- Serialize seat accounting for this event so two callers cannot both take
-  -- the last place.
-  perform pg_advisory_xact_lock(hashtextextended(p_event_id::text, 0));
-
-  select count(*) into v_confirmed
-  from public.event_registrations r
-  where r.event_id = p_event_id and r.status = 'confirmed';
-
-  v_status := case
-    when v_event.capacity is null or v_confirmed < v_event.capacity then 'confirmed'
-    else 'waitlisted'
-  end;
-
-  insert into public.event_registrations (
-    event_id, full_name, email, university, phone,
-    needs_accommodation, residence, bac_registration_number, status
-  ) values (
-    p_event_id,
-    btrim(p_full_name),
-    v_email,
-    btrim(p_university),
-    nullif(btrim(coalesce(p_phone, '')), ''),
-    v_needs_accommodation,
-    case when v_needs_accommodation then btrim(p_residence) end,
-    case when v_needs_accommodation then btrim(p_bac_registration_number) end,
-    v_status
-  );
-
-  return v_status;
-end;
-$$;
-
--- Legacy wrapper: older clients post five arguments and no accommodation data.
-create or replace function public.register_for_event(
-  p_event_id uuid,
-  p_full_name text,
-  p_email text,
-  p_university text,
-  p_phone text
-)
-returns text
-language sql
-security definer
-set search_path = public, pg_temp
-as $$
-  select public.register_for_event(
-    p_event_id, p_full_name, p_email, p_university, p_phone, false, '', ''
-  );
-$$;
-
 create or replace function public.submit_membership_request(
   p_full_name text,
   p_email text,
@@ -434,6 +343,7 @@ set search_path = public, pg_temp
 as $$
 begin
   new.email := lower(btrim(new.email));
+  new.telegram_username := nullif(lower(btrim(coalesce(new.telegram_username, ''))), '');
 
   if coalesce(new.needs_accommodation, false) then
     if length(btrim(coalesce(new.residence, ''))) not between 2 and 120 then
