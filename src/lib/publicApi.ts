@@ -19,10 +19,14 @@ export function errorKeyFrom(error: { message?: string } | null): TranslationKey
   return 'errGeneric';
 }
 
+// Explicit columns keep the events payload small enough to render on the server.
+const EVENT_COLUMNS =
+  'id, title_en, title_ar, description_en, description_ar, location_en, location_ar, starts_at, ends_at, capacity, status, registration_open, created_at';
+
 export async function fetchPublishedEvents(): Promise<ClubEvent[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*')
+    .select(EVENT_COLUMNS)
     .eq('status', 'published')
     .order('starts_at', { ascending: true })
     .limit(200);
@@ -37,7 +41,12 @@ export async function fetchPublishedEvents(): Promise<ClubEvent[]> {
 }
 
 export async function fetchEventById(id: string): Promise<ClubEvent | null> {
-  const { data, error } = await supabase.from('events').select('*').eq('id', id).eq('status', 'published').maybeSingle();
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .eq('id', id)
+    .eq('status', 'published')
+    .maybeSingle();
   if (error) {
     if (isMissingSchema(error)) {
       warnMissingSchemaOnce(error);

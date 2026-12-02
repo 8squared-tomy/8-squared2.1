@@ -1,28 +1,20 @@
 import { ArrowLeft, CalendarDays, MapPin } from 'lucide-react';
+import { useRouter } from '@tanstack/react-router';
 import { EventRegistrationForm } from '@/components/EventRegistrationForm';
 import { EventStateBadge } from '@/components/EventCard';
 import { Notice } from '@/components/FormField';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { formatDateTime, getEventState, seatsLeft } from '@/lib/events';
-import { fetchEventById, fetchEventSeatCounts, fetchEventSponsors } from '@/lib/publicApi';
-import { useAsyncData } from '@/lib/useAsyncData';
+import { resetEventsCache, type EventDetailData, type Loaded } from '@/lib/events-data';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function EventDetailPage({ eventId }: { eventId: string }) {
+export function EventDetailPage({ eventId, loaded }: { eventId: string; loaded: Loaded<EventDetailData> }) {
   const { t, pick, language } = useLanguage();
-  const isValidId = UUID_PATTERN.test(eventId);
+  const router = useRouter();
 
-  const detail = useAsyncData(async () => {
-    if (!isValidId) return null;
-    const [event, sponsors, counts] = await Promise.all([
-      fetchEventById(eventId),
-      fetchEventSponsors(eventId),
-      fetchEventSeatCounts(),
-    ]);
-    if (!event) return null;
-    return { event, sponsors, confirmedCount: counts[eventId] ?? 0 };
-  }, [eventId]);
+  const reload = () => {
+    resetEventsCache();
+    void router.invalidate();
+  };
 
   const backLink = (
     <a href="/events" className="btn-ghost px-0">
@@ -31,21 +23,13 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
     </a>
   );
 
-  if (detail.loading && !detail.data) {
-    return (
-      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-        <p className="text-muted">{t('loading')}</p>
-      </section>
-    );
-  }
-
-  if (detail.error) {
+  if (loaded.error) {
     return (
       <section className="mx-auto max-w-4xl space-y-6 px-4 py-16 sm:px-6">
         {backLink}
         <Notice tone="error">
           <p>{t('loadError')}</p>
-          <button type="button" onClick={detail.reload} className="btn-ghost mt-2 px-0 text-danger">
+          <button type="button" onClick={reload} className="btn-ghost mt-2 px-0 text-danger">
             {t('retry')}
           </button>
         </Notice>
@@ -53,7 +37,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
     );
   }
 
-  if (!detail.data) {
+  if (!loaded.data) {
     return (
       <section className="mx-auto max-w-4xl space-y-6 px-4 py-16 sm:px-6">
         {backLink}
@@ -63,7 +47,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
     );
   }
 
-  const { event, sponsors, confirmedCount } = detail.data;
+  const { event, sponsors, confirmedCount } = loaded.data;
   const state = getEventState(event, confirmedCount);
   const title = pick(event.title_en, event.title_ar);
   const description = pick(event.description_en, event.description_ar);
@@ -114,12 +98,7 @@ export function EventDetailPage({ eventId }: { eventId: string }) {
             <h2 className="text-2xl">{t('registerTitle')}</h2>
             <p className="text-sm text-muted">{t('registerIntro')}</p>
           </div>
-          <EventRegistrationForm
-            key={event.id}
-            eventId={event.id}
-            state={state}
-            onRegistered={detail.reload}
-          />
+          <EventRegistrationForm key={event.id} eventId={event.id} state={state} onRegistered={reload} />
         </aside>
       </div>
     </section>

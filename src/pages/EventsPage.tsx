@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { useRouter } from '@tanstack/react-router';
 import { EventCard } from '@/components/EventCard';
 import { Notice } from '@/components/FormField';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import type { TranslationKey } from '@/i18n/translations';
 import { getEventState } from '@/lib/events';
-import { usePublicEvents } from '@/lib/usePublicEvents';
+import { resetEventsCache, type EventsResult } from '@/lib/events-data';
 
 type Filter = 'all' | 'upcoming' | 'past';
 
@@ -14,10 +15,16 @@ const FILTERS: { value: Filter; labelKey: TranslationKey }[] = [
   { value: 'past', labelKey: 'filterPast' },
 ];
 
-export function EventsPage() {
+export function EventsPage({ loaded }: { loaded: EventsResult }) {
   const { t } = useLanguage();
-  const { data, loading, error, reload } = usePublicEvents();
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
+  const data = loaded.data;
+
+  const reload = () => {
+    resetEventsCache();
+    void router.invalidate();
+  };
 
   const entries = (data?.events ?? []).map((event) => {
     const confirmedCount = data?.counts[event.id] ?? 0;
@@ -56,8 +63,7 @@ export function EventsPage() {
       </div>
 
       <div className="mt-10">
-        {loading && <p className="text-muted">{t('loading')}</p>}
-        {error && (
+        {loaded.error && (
           <Notice tone="error">
             <p>{t('loadError')}</p>
             <button type="button" onClick={reload} className="btn-ghost mt-2 px-0 text-danger">

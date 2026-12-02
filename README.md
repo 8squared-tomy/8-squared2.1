@@ -26,14 +26,15 @@ npm run dev
 | `VITE_SUPABASE_PROJECT_ID` | Supabase project reference |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Same values, used during server rendering |
 | `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | Secrets for scheduled jobs, if used |
-| `DATABASE_URL` | Connection string for running Drizzle migrations |
+| `DATABASE_URL` | Optional: only for running the SQL migrations with `psql` |
 
 Never put the service-role key in a variable that the browser can read.
 
 ## Database migrations
 
-Migrations live in `drizzle/migrations` and must be applied in order. Run them
-in the Supabase SQL editor, or with Drizzle using `DATABASE_URL`.
+The whole schema lives in `supabase/migrations/20260101000000_init.sql` and is
+applied in the Supabase SQL editor. It is idempotent and is the only schema
+source; there are no other migration tools in this repository.
 
 ## Scripts
 
