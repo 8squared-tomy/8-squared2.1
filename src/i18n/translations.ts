@@ -92,6 +92,7 @@ export const en = {
   membershipSentBody: 'We will contact you about the training group that suits you.',
   fieldEmail: 'Email address',
   fieldUniversity: 'University',
+  fieldStudentId: 'Student ID',
   fieldPhone: 'Phone number',
   accommodationQuestion: 'Do you need accommodation in a university residence?',
   answerYes: 'Yes',
@@ -145,6 +146,7 @@ export const en = {
   errTelegramPhone: 'Enter a valid phone number linked to Telegram.',
   errTelegramUsername: 'Enter your Telegram username (4–32 letters, numbers or _).',
   errElo: 'Enter an ELO rating between 100 and 3500.',
+  errStudentId: 'Enter your student ID (2–40 characters).',
   errEventUnavailable: 'Registration for this event is not available.',
 
   eventsTitle: 'Events',
@@ -449,6 +451,7 @@ export const ar: Record<TranslationKey, string> = {
   membershipSentBody: 'سنتواصل معك بخصوص مجموعة التدريب المناسبة لك.',
   fieldEmail: 'البريد الإلكتروني',
   fieldUniversity: 'الجامعة',
+  fieldStudentId: 'الرقم الجامعي (Student ID)',
   fieldPhone: 'رقم الهاتف',
   accommodationQuestion: 'هل تحتاج استضافة في الإقامة الجامعية؟',
   answerYes: 'نعم',
@@ -502,6 +505,7 @@ export const ar: Record<TranslationKey, string> = {
   errTelegramPhone: 'أدخل رقم هاتف صحيحاً مرتبطاً بتيليغرام.',
   errTelegramUsername: 'أدخل اسم المستخدم في تيليغرام (4–32 حرفاً أو رقماً أو _).',
   errElo: 'أدخل تصنيف ELO بين 100 و3500.',
+  errStudentId: 'أدخل رقمك الجامعي (بين حرفين و40 حرفاً).',
   errEventUnavailable: 'التسجيل في هذه الفعالية غير متاح.',
 
   eventsTitle: 'الفعاليات',

@@ -101,6 +101,7 @@ export function parseChessComElo(value: string): number | null {
 
 export type EventRegistrationInput = {
   fullName: string;
+  studentId: string;
   telegramPhone: string;
   telegramUsername: string;
   university: string;
@@ -112,6 +113,7 @@ export type EventRegistrationInput = {
 
 export const telegramRegistrationSchema = z.object({
   fullName: z.string().trim().min(2, 'errName').max(100, 'errName'),
+  studentId: z.string().trim().min(2, 'errStudentId').max(40, 'errStudentId'),
   telegramPhone: z.string().trim().regex(PHONE_PATTERN, 'errTelegramPhone'),
   telegramUsername: z
     .string()

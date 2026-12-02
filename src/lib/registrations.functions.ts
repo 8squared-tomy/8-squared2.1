@@ -19,6 +19,7 @@ import type { RegistrationStatus } from '@/types/club';
 const registrationInput = z.object({
   eventId: z.string().uuid(),
   fullName: z.string(),
+  studentId: z.string(),
   telegramPhone: z.string(),
   telegramUsername: z.string(),
   university: z.string(),
@@ -58,6 +59,7 @@ export const registerForEventOnServer = createServerFn({ method: 'POST' })
     const username = normalizeTelegramUsername(input.telegramUsername);
     const phone = input.telegramPhone.trim();
     const fullName = input.fullName.trim();
+    const studentId = input.studentId.trim();
     const university = input.university.trim();
     const residence = input.needsAccommodation ? input.residence.trim() : '';
     const bacNumber = input.needsAccommodation ? input.bacRegistrationNumber.trim() : '';
@@ -114,6 +116,7 @@ export const registerForEventOnServer = createServerFn({ method: 'POST' })
       const { error: insertError } = await admin.from('event_registrations').insert({
         event_id: data.eventId,
         full_name: fullName,
+        student_id: studentId,
         email: null,
         university,
         phone,

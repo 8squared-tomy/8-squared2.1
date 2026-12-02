@@ -14,6 +14,7 @@ import {
 
 const EMPTY: EventRegistrationInput = {
   fullName: '',
+  studentId: '',
   telegramPhone: '',
   telegramUsername: '',
   university: '',
@@ -60,6 +61,7 @@ export function EventRegistrationForm({
       const response = await registerForEvent({
         eventId,
         fullName: form.fullName.trim(),
+        studentId: form.studentId.trim(),
         telegramPhone: form.telegramPhone.trim(),
         telegramUsername: form.telegramUsername.trim(),
         university: form.university.trim(),
@@ -94,6 +96,19 @@ export function EventRegistrationForm({
           value={form.fullName}
           onChange={(e) => update({ fullName: e.target.value })}
           autoComplete="name"
+          required
+        />
+      </FormField>
+
+      <FormField label={t('fieldStudentId')} htmlFor={id('student')} required error={errors.studentId && t(errors.studentId)}>
+        <input
+          id={id('student')}
+          dir="ltr"
+          className="input"
+          value={form.studentId}
+          onChange={(e) => update({ studentId: e.target.value })}
+          autoComplete="off"
+          placeholder="2024000123"
           required
         />
       </FormField>

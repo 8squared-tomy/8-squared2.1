@@ -70,6 +70,7 @@ export type EventRegistration = {
   full_name: string;
   email: string | null;
   telegram_username: string | null;
+  student_id: string | null;
   chess_com_elo: number | null;
   university: string;
   phone: string | null;

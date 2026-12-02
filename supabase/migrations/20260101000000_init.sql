@@ -131,6 +131,7 @@ create table if not exists public.event_registrations (
     or (length(email) between 5 and 254 and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$')
   ),
   telegram_username text,
+  student_id text check (student_id is null or length(btrim(student_id)) between 2 and 40),
   chess_com_elo integer check (chess_com_elo is null or chess_com_elo between 100 and 4000),
   university text not null check (length(btrim(university)) between 2 and 120),
   phone text,
@@ -344,6 +345,7 @@ as $$
 begin
   new.email := lower(btrim(new.email));
   new.telegram_username := nullif(lower(btrim(coalesce(new.telegram_username, ''))), '');
+  new.student_id := nullif(btrim(coalesce(new.student_id, '')), '');
 
   if coalesce(new.needs_accommodation, false) then
     if length(btrim(coalesce(new.residence, ''))) not between 2 and 120 then
