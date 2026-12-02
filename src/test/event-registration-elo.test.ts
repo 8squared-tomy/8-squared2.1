@@ -3,6 +3,7 @@ import { validateEventRegistration, type EventRegistrationInput } from '@/lib/va
 
 const base: EventRegistrationInput = {
   fullName: 'Test Player',
+  studentId: '2024000123',
   telegramPhone: '0555123456',
   telegramUsername: 'test_player',
   university: 'Test University',
@@ -26,5 +27,11 @@ describe('event registration chess.com ELO rules', () => {
     expect(validateEventRegistration({ ...base, chessComElo: '50' }).chessComElo).toBe('errElo');
     expect(validateEventRegistration({ ...base, chessComElo: '4000' }).chessComElo).toBe('errElo');
     expect(validateEventRegistration({ ...base, chessComElo: 'abc' }).chessComElo).toBe('errElo');
+  });
+
+  it('requires the student ID field', () => {
+    expect(validateEventRegistration({ ...base, studentId: '' }).studentId).toBe('errStudentId');
+    expect(validateEventRegistration({ ...base, studentId: '   ' }).studentId).toBe('errStudentId');
+    expect(validateEventRegistration({ ...base, studentId: 'x' }).studentId).toBe('errStudentId');
   });
 });
