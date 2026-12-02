@@ -181,6 +181,7 @@ export async function submitMembershipRequest(payload: MembershipPayload): Promi
 export type RegistrationPayload = {
   eventId: string;
   fullName: string;
+  studentId: string;
   telegramPhone: string;
   telegramUsername: string;
   university: string;
@@ -202,6 +203,7 @@ export async function registerForEvent(payload: RegistrationPayload): Promise<Ac
     data: {
       eventId: payload.eventId,
       fullName: input.fullName,
+      studentId: input.studentId,
       telegramPhone: input.telegramPhone,
       telegramUsername: normalizeTelegramUsername(input.telegramUsername),
       university: input.university,
