@@ -6,10 +6,17 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Vercel runs this file too, but it needs Nitro's `vercel` preset so the build
+// emits the Build Output API (.vercel/output) instead of the Cloudflare/Node
+// output the AppJet container uses. Vercel sets VERCEL=1 during builds, so the
+// AppJet image keeps building exactly as before.
+const vercelNitro = process.env["VERCEL"] ? { nitro: { preset: "vercel" } } : {};
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  ...vercelNitro,
 });
